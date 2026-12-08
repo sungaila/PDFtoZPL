@@ -75,7 +75,7 @@ jobs:
       - name: Restore
         run: dotnet restore PDFtoZPL.slnx
       - name: Component detection
-        uses: advanced-security/component-detection-dependency-submission-action@v0.1.4
+        uses: advanced-security/component-detection-dependency-submission-action@v0
         with:
           detectorsCategories: "NuGet"
   dependency-review:
@@ -89,7 +89,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
       - name: Review
-        uses: actions/dependency-review-action@v5.0.0
+        uses: actions/dependency-review-action@v5.0.1
   lint:
     name: Lint
     runs-on: windows-latest
@@ -287,7 +287,7 @@ jobs:
           pattern: Test results (*)
           path: artifacts
       - name: Publish test results
-        uses: EnricoMi/publish-unit-test-result-action@c9bbcabcaf28c5ce2a9f8b6ee91c62873071b2ce
+        uses: EnricoMi/publish-unit-test-result-action@v2
         with:
           files: artifacts/**/*.trx
           check_name: Test results
@@ -328,7 +328,7 @@ jobs:
       - name: Setup dotnet-coverage
         run: dotnet tool install --global dotnet-coverage
       - name: Setup JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           java-version: 21
           java-package: jdk
