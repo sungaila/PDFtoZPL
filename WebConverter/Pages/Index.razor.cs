@@ -49,7 +49,14 @@ namespace PDFtoZPL.WebConverter.Pages
         private async Task SetupDotNetHelper()
         {
             _objRef = DotNetObjectReference.Create(this);
-            await JS.InvokeAsync<string>("setDotNetHelper", _objRef);
+            try
+            {
+                await JS.InvokeVoidAsync("setDotNetHelper", _objRef);
+            }
+            catch (JSException ex)
+            {
+                Logger.LogWarning(ex, "Failed to register the web share handler.");
+            }
         }
 
         private async void OnFilesHandled(object? sender, Program.HandledFileEventArgs args)
@@ -89,7 +96,6 @@ namespace PDFtoZPL.WebConverter.Pages
             Model.Output = null;
             Model.OutputPreviewImage?.Dispose();
             Model.OutputPreviewImage = null;
-            StateHasChanged();
         }
 
         private async Task Reset()
@@ -97,7 +103,7 @@ namespace PDFtoZPL.WebConverter.Pages
             Model.Dispose();
             Model = new();
             LastException = null;
-            await JS.InvokeVoidAsync("resetImage", "outputImage");
+            await ResetImage();
         }
 
         private const long MaxAllowedSize = 250 * 1000 * 1000;
@@ -236,7 +242,14 @@ namespace PDFtoZPL.WebConverter.Pages
             if (Model.Output == null)
                 return;
 
-            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Model.Output);
+            try
+            {
+                await JS.InvokeVoidAsync("navigator.clipboard.writeText", Model.Output);
+            }
+            catch (JSException ex)
+            {
+                Logger.LogWarning(ex, "Failed to copy the ZPL output to the clipboard.");
+            }
         }
 
         private async Task Download()
@@ -280,11 +293,23 @@ namespace PDFtoZPL.WebConverter.Pages
             }
         }
 
+        private async Task ResetImage()
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("resetImage", "outputImage");
+            }
+            catch (JSException ex)
+            {
+                Logger.LogWarning(ex, "Failed to reset the image preview.");
+            }
+        }
+
         private async Task SetImage()
         {
             if (Model.OutputPreviewImage == null)
             {
-                await JS.InvokeVoidAsync("resetImage", "outputImage");
+                await ResetImage();
                 return;
             }
 
@@ -294,7 +319,15 @@ namespace PDFtoZPL.WebConverter.Pages
             fs.Position = 0;
 
             using var streamRef = new DotNetStreamReference(fs);
-            await JS.InvokeVoidAsync("setImage", "outputImage", RenderRequest.GetMimeType(Model.Format), streamRef);
+            try
+            {
+                await JS.InvokeVoidAsync("setImage", "outputImage", RenderRequest.GetMimeType(Model.Format), streamRef);
+            }
+            catch (JSException ex)
+            {
+                Logger.LogError(ex, "Failed to display the ZPL preview.");
+                LastException = ex;
+            }
         }
 
         [JSInvokable]

@@ -1,5 +1,7 @@
 ﻿@using System.Reflection;
+@using Microsoft.Extensions.Logging
 @inject IJSRuntime JS
+@inject ILogger<NavMenu> Logger
 
 <div class="top-row navbar navbar-dark">
     <div class="container-fluid">
@@ -72,6 +74,13 @@
 
     private async Task ToggleTheme()
     {
-        await JS.InvokeVoidAsync("toggleTheme");
+        try
+        {
+            await JS.InvokeVoidAsync("toggleTheme");
+        }
+        catch (JSException ex)
+        {
+            Logger.LogWarning(ex, "Failed to change the theme.");
+        }
     }
 }
