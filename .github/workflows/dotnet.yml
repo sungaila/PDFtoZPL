@@ -67,18 +67,11 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.x
-            9.x
             10.x
+            11.x
           dotnet-quality: 'ga'
-      - name: Setup .NET workloads
-        run: >
-          dotnet workload install
-          maui-android
-          maui-ios
-          maui-maccatalyst
-          maui-windows
-          wasm-tools
+      - name: Setup WebAssembly workload
+        run: dotnet workload install wasm-tools
       - name: Restore
         run: dotnet restore PDFtoZPL.Build.slnf
       - name: Component detection
@@ -112,18 +105,11 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.x
-            9.x
             10.x
+            11.x
           dotnet-quality: 'ga'
-      - name: Setup .NET workloads
-        run: >
-          dotnet workload install
-          maui-android
-          maui-ios
-          maui-maccatalyst
-          maui-windows
-          wasm-tools
+      - name: Setup WebAssembly workload
+        run: dotnet workload install wasm-tools
       - name: Restore
         run: dotnet restore PDFtoZPL.Build.slnf
       - name: Format
@@ -145,16 +131,9 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.x
-            9.x
             10.x
+            11.x
           dotnet-quality: 'ga'
-      - name: Setup .NET workloads
-        run: >
-          dotnet workload install
-          maui-android
-          maui-ios
-          maui-maccatalyst
       - name: Install CycloneDX tool
         run: dotnet tool install --global CycloneDX
       - name: Pack
@@ -203,18 +182,11 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.x
-            9.x
             10.x
+            11.x
           dotnet-quality: 'ga'
-      - name: Setup .NET workloads
-        run: >
-          dotnet workload install
-          maui-android
-          maui-ios
-          maui-maccatalyst
-          maui-windows
-          wasm-tools
+      - name: Setup WebAssembly workload
+        run: dotnet workload install wasm-tools
       - name: Restore
         run: dotnet restore PDFtoZPL.Build.slnf
       - name: Build
@@ -266,9 +238,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.x
-            9.x
             10.x
+            11.x
           dotnet-quality: 'ga'
       - name: Download test assemblies
         if: (success() || failure())
@@ -277,19 +248,20 @@ jobs:
           name: Test assemblies
       - name: .NET Framework 4.7.1
         if: runner.os == 'Windows' && (success() || failure())
-        run: dotnet test net471/*.Tests.dll --logger trx --verbosity detailed
+        working-directory: net471
+        run: .\PDFtoZPL.Tests.exe --report-trx --output Detailed
       - name: .NET Framework 4.8.1
         if: runner.os == 'Windows' && (success() || failure())
-        run: dotnet test net481/*.Tests.dll --logger trx --verbosity detailed
-      - name: .NET 8
-        if: success() || failure()
-        run: dotnet test net8.0/*.Tests.dll --logger trx --verbosity detailed
-      - name: .NET 9
-        if: success() || failure()
-        run: dotnet test net9.0/*.Tests.dll --logger trx --verbosity detailed
+        working-directory: net481
+        run: .\PDFtoZPL.Tests.exe --report-trx --output Detailed
       - name: .NET 10
         if: success() || failure()
-        run: dotnet test net10.0/*.Tests.dll --logger trx --verbosity detailed
+        working-directory: net10.0
+        run: dotnet PDFtoZPL.Tests.dll --report-trx --output Detailed
+      - name: .NET 11
+        if: success() || failure()
+        working-directory: net11.0
+        run: dotnet PDFtoZPL.Tests.dll --report-trx --output Detailed
       - name: Upload test results
         if: success() || failure()
         uses: actions/upload-artifact@v7
@@ -350,18 +322,11 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.x
-            9.x
             10.x
+            11.x
           dotnet-quality: 'ga'
       - name: Disable .NET problem matcher (no annotations)
         run: echo "::remove-matcher owner=csc::"
-      - name: Setup .NET workloads
-        run: >
-          dotnet workload install
-          maui-android
-          maui-ios
-          maui-maccatalyst
       - name: Setup dotnet-coverage
         run: dotnet tool install --global dotnet-coverage
       - name: Setup JDK 17
@@ -386,7 +351,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           dotnet build PDFtoZPL.SonarCloud.slnf -c Debug
-          dotnet-coverage collect "dotnet test PDFtoZPL.SonarCloud.slnf --verbosity detailed" -f xml -o "coverage.xml"
+          dotnet-coverage collect "dotnet test --project Tests/Tests.csproj --no-build --output Detailed" -f xml -o "coverage.xml"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           .\.sonar\scanner\dotnet-sonarscanner end
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

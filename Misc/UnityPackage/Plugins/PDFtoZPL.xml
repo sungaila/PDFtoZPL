@@ -115,7 +115,7 @@
             Converts a given <see cref="T:SkiaSharp.SKBitmap"/> into ZPL code.
             </summary>
             <param name="bitmapAsStream">The <see cref="T:SkiaSharp.SKBitmap"/> to convert.</param>
-            <param name="leaveOpen"><see langword="true"/> to leave the <paramref name="bitmapAsStream"/> open after the PDF document is loaded; otherwise, <see langword="false"/>.</param>
+            <param name="leaveOpen"><see langword="true"/> to leave the <paramref name="bitmapAsStream"/> open after conversion; otherwise, <see langword="false"/>.</param>
             <param name="zplOptions">Additional options for the ZPL output.</param>
             <returns>The converted <see cref="T:SkiaSharp.SKBitmap"/> as ZPL code.</returns>
         </member>

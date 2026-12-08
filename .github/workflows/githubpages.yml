@@ -19,15 +19,10 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 10.x
+          dotnet-version: 11.x
           dotnet-quality: 'ga'
-      - name: Setup .NET workloads
-        run: >
-          dotnet workload install
-          maui-android
-          maui-ios
-          maui-maccatalyst
-          wasm-tools
+      - name: Setup WebAssembly workload
+        run: dotnet workload install wasm-tools
       - name: Update relative paths
         working-directory: WebConverter/wwwroot
         shell: pwsh
@@ -49,9 +44,9 @@ jobs:
       - name: Publish
         run: dotnet publish WebConverter/WebConverter.csproj -c Release -p:PublishProfile=WebConverter/Properties/PublishProfiles/PublishSite.pubxml -p:VersionSuffix=ci --no-restore
       - name: Create .nojekyll file
-        run: touch WebConverter/bin/Release/net10.0-browser/publish/wwwroot/.nojekyll
+        run: touch WebConverter/bin/Release/net11.0-browser/publish/wwwroot/.nojekyll
       - name: Update service-worker-assets.js hashes
-        working-directory: WebConverter/bin/Release/net10.0-browser/publish/wwwroot
+        working-directory: WebConverter/bin/Release/net11.0-browser/publish/wwwroot
         if: false
         run: |
           jsFile=$(<service-worker-assets.js)
@@ -83,7 +78,7 @@ jobs:
       - name: Upload pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: WebConverter/bin/Release/net10.0-browser/publish/wwwroot
+          path: WebConverter/bin/Release/net11.0-browser/publish/wwwroot
   deploy:
     name: Deploy
     needs: publish

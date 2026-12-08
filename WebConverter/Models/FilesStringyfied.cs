@@ -15,4 +15,9 @@ namespace PDFtoZPL.WebConverter.Models
         [property: JsonPropertyName("files")]
         FileStringyfied[]? Files
     );
+
+    [JsonSerializable(typeof(FilesStringyfied))]
+    internal partial class ShareTargetJsonContext : JsonSerializerContext
+    {
+    }
 }

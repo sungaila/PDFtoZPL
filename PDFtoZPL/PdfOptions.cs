@@ -56,6 +56,7 @@ namespace PDFtoZPL
                 pdfOptions.BackgroundColor,
                 pdfOptions.Bounds,
                 pdfOptions.UseTiling,
-                pdfOptions.DpiRelativeToBounds);
+                pdfOptions.DpiRelativeToBounds,
+                pdfOptions.Grayscale);
     }
 }

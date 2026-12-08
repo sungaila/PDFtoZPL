@@ -302,7 +302,7 @@ namespace PDFtoZPL.WebConverter.Pages
         {
             try
             {
-                var converted = JsonSerializer.Deserialize<FilesStringyfied>(filesStringyfied);
+                var converted = JsonSerializer.Deserialize(filesStringyfied, ShareTargetJsonContext.Default.FilesStringyfied);
                 var file = converted?.Files?.FirstOrDefault();
 
                 if (file == null)

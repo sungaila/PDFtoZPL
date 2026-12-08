@@ -1,6 +1,6 @@
 {
   "solution": {
-    "path": "PDFtoZPL.sln",
+    "path": "PDFtoZPL.slnx",
     "projects": [
       "PDFtoZPL\\PDFtoZPL.csproj",
       "Tests\\Tests.csproj"
