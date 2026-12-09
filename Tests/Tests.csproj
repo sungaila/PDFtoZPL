@@ -1,7 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="MSTest.Sdk/4.5.3">
   <!-- Assembly -->
   <PropertyGroup>
-    <TargetFrameworks>net471;net481;net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net471;net481;net10.0;net11.0</TargetFrameworks>
     <AssemblyName>PDFtoZPL.Tests</AssemblyName>
     <RootNamespace>PDFtoZPL.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
@@ -14,6 +14,8 @@
     <Features>strict</Features>
     <WarningsAsErrors>nullable</WarningsAsErrors>
     <NoWarn>CS0618</NoWarn>
+    <PreferNativeArm64 Condition="'$(TargetFramework)' == 'net471' or '$(TargetFramework)' == 'net481'">true</PreferNativeArm64>
+    <Prefer32Bit Condition="'$(TargetFramework)' == 'net471' or '$(TargetFramework)' == 'net481'">false</Prefer32Bit>
   </PropertyGroup>
 
   <ItemGroup>
@@ -70,12 +72,5 @@
   <!-- Project references -->
   <ItemGroup>
     <ProjectReference Include="..\PDFtoZPL\PDFtoZPL.csproj" />
-  </ItemGroup>
-
-  <!-- NuGet Icon -->
-  <ItemGroup>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.8.1" />
-    <PackageReference Include="MSTest.TestAdapter" Version="4.3.3" />
-    <PackageReference Include="MSTest.TestFramework" Version="4.3.3" />
   </ItemGroup>
 </Project>

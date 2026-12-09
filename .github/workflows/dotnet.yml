@@ -67,22 +67,15 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.x
-            9.x
             10.x
+            11.x
           dotnet-quality: 'ga'
-      - name: Setup .NET workloads
-        run: >
-          dotnet workload install
-          maui-android
-          maui-ios
-          maui-maccatalyst
-          maui-windows
-          wasm-tools
+      - name: Setup WebAssembly workload
+        run: dotnet workload install wasm-tools
       - name: Restore
-        run: dotnet restore PDFtoZPL.Build.slnf
+        run: dotnet restore PDFtoZPL.slnx
       - name: Component detection
-        uses: advanced-security/component-detection-dependency-submission-action@v0.1.4
+        uses: advanced-security/component-detection-dependency-submission-action@v0
         with:
           detectorsCategories: "NuGet"
   dependency-review:
@@ -96,7 +89,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
       - name: Review
-        uses: actions/dependency-review-action@v5.0.0
+        uses: actions/dependency-review-action@v5.0.1
   lint:
     name: Lint
     runs-on: windows-latest
@@ -112,22 +105,15 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.x
-            9.x
             10.x
+            11.x
           dotnet-quality: 'ga'
-      - name: Setup .NET workloads
-        run: >
-          dotnet workload install
-          maui-android
-          maui-ios
-          maui-maccatalyst
-          maui-windows
-          wasm-tools
+      - name: Setup WebAssembly workload
+        run: dotnet workload install wasm-tools
       - name: Restore
-        run: dotnet restore PDFtoZPL.Build.slnf
+        run: dotnet restore PDFtoZPL.slnx
       - name: Format
-        run: dotnet format PDFtoZPL.Build.slnf --verify-no-changes
+        run: dotnet format PDFtoZPL.slnx --no-restore --verify-no-changes
   generate_attestation:
     name: Attestation
     runs-on: windows-latest
@@ -145,16 +131,9 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.x
-            9.x
             10.x
+            11.x
           dotnet-quality: 'ga'
-      - name: Setup .NET workloads
-        run: >
-          dotnet workload install
-          maui-android
-          maui-ios
-          maui-maccatalyst
       - name: Install CycloneDX tool
         run: dotnet tool install --global CycloneDX
       - name: Pack
@@ -203,18 +182,11 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.x
-            9.x
             10.x
+            11.x
           dotnet-quality: 'ga'
-      - name: Setup .NET workloads
-        run: >
-          dotnet workload install
-          maui-android
-          maui-ios
-          maui-maccatalyst
-          maui-windows
-          wasm-tools
+      - name: Setup WebAssembly workload
+        run: dotnet workload install wasm-tools
       - name: Restore
         run: dotnet restore PDFtoZPL.Build.slnf
       - name: Build
@@ -238,64 +210,63 @@ jobs:
             PDFtoZPL/bin/${{ github.event_name != 'workflow_dispatch' && 'Debug' || inputs.build_configuration }}/*.nupkg
             PDFtoZPL/bin/${{ github.event_name != 'workflow_dispatch' && 'Debug' || inputs.build_configuration }}/*.snupkg
           if-no-files-found: error
-      - name: Publish tests
-        uses: actions/upload-artifact@v7
-        if: success() && (github.event_name != 'workflow_dispatch' && true || inputs.run_tests) == true
-        with:
-          name: Test assemblies
-          path: Tests/bin/${{ github.event_name != 'workflow_dispatch' && 'Debug' || inputs.build_configuration }}
-          if-no-files-found: error
-          retention-days: 1
-          compression-level: 9
   test:
     permissions:
       contents: read
     name: Test (${{ matrix.os }})
-    needs: build
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-11-arm, windows-2022, windows-2025, ubuntu-22.04, ubuntu-22.04-arm, ubuntu-24.04, ubuntu-24.04-arm, ubuntu-26.04, ubuntu-26.04-arm, macos-14, macos-15, macos-15-intel, macos-26, macos-26-intel]
+        os: [windows-11-arm, windows-2022, windows-2025, ubuntu-22.04, ubuntu-22.04-arm, ubuntu-24.04, ubuntu-24.04-arm, ubuntu-26.04, ubuntu-26.04-arm, macos-15, macos-15-intel, macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
     env:
+      BUILD_CONFIGURATION: ${{ github.event_name != 'workflow_dispatch' && 'Debug' || inputs.build_configuration }}
       DOTNET_SYSTEM_CONSOLE_ALLOW_ANSI_COLOR_REDIRECTION: "true"
       TERM: xterm-256color
-    if: success() && (github.event_name != 'workflow_dispatch' && true || inputs.run_tests) == true
+    if: github.event_name != 'workflow_dispatch' || inputs.run_tests
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.x
-            9.x
             10.x
+            11.x
           dotnet-quality: 'ga'
-      - name: Download test assemblies
-        if: (success() || failure())
-        uses: actions/download-artifact@v8
-        with:
-          name: Test assemblies
       - name: .NET Framework 4.7.1
         if: runner.os == 'Windows' && (success() || failure())
-        run: dotnet test net471/*.Tests.dll --logger trx --verbosity detailed
+        run: >-
+          dotnet test --project Tests/Tests.csproj -c ${{ env.BUILD_CONFIGURATION }}
+          -f net471 -p:TargetFrameworks=net471 -p:VersionSuffix=ci
+          --report-trx --output Detailed --results-directory TestResults/net471
       - name: .NET Framework 4.8.1
         if: runner.os == 'Windows' && (success() || failure())
-        run: dotnet test net481/*.Tests.dll --logger trx --verbosity detailed
-      - name: .NET 8
-        if: success() || failure()
-        run: dotnet test net8.0/*.Tests.dll --logger trx --verbosity detailed
-      - name: .NET 9
-        if: success() || failure()
-        run: dotnet test net9.0/*.Tests.dll --logger trx --verbosity detailed
+        run: >-
+          dotnet test --project Tests/Tests.csproj -c ${{ env.BUILD_CONFIGURATION }}
+          -f net481 -p:TargetFrameworks=net481 -p:VersionSuffix=ci
+          --report-trx --output Detailed --results-directory TestResults/net481
       - name: .NET 10
         if: success() || failure()
-        run: dotnet test net10.0/*.Tests.dll --logger trx --verbosity detailed
+        run: >-
+          dotnet test --project Tests/Tests.csproj -c ${{ env.BUILD_CONFIGURATION }}
+          -f net10.0 -p:TargetFrameworks=net10.0 -p:VersionSuffix=ci
+          --report-trx --output Detailed --results-directory TestResults/net10.0
+      - name: .NET 11
+        if: success() || failure()
+        run: >-
+          dotnet test --project Tests/Tests.csproj -c ${{ env.BUILD_CONFIGURATION }}
+          -f net11.0 -p:TargetFrameworks=net11.0 -p:VersionSuffix=ci
+          --report-trx --output Detailed --results-directory TestResults/net11.0
       - name: Upload test results
         if: success() || failure()
         uses: actions/upload-artifact@v7
         with:
           name: Test results (${{ matrix.os }})
-          path: ./**/*.trx
+          path: TestResults/**/*.trx
           if-no-files-found: error
           retention-days: 1
   publish-test-results:
@@ -314,10 +285,9 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           pattern: Test results (*)
-          merge-multiple: true
           path: artifacts
       - name: Publish test results
-        uses: EnricoMi/publish-unit-test-result-action@c9bbcabcaf28c5ce2a9f8b6ee91c62873071b2ce
+        uses: EnricoMi/publish-unit-test-result-action@v2
         with:
           files: artifacts/**/*.trx
           check_name: Test results
@@ -350,22 +320,15 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.x
-            9.x
             10.x
+            11.x
           dotnet-quality: 'ga'
       - name: Disable .NET problem matcher (no annotations)
         run: echo "::remove-matcher owner=csc::"
-      - name: Setup .NET workloads
-        run: >
-          dotnet workload install
-          maui-android
-          maui-ios
-          maui-maccatalyst
       - name: Setup dotnet-coverage
         run: dotnet tool install --global dotnet-coverage
       - name: Setup JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           java-version: 21
           java-package: jdk
@@ -386,7 +349,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           dotnet build PDFtoZPL.SonarCloud.slnf -c Debug
-          dotnet-coverage collect "dotnet test PDFtoZPL.SonarCloud.slnf --verbosity detailed" -f xml -o "coverage.xml"
+          dotnet-coverage collect "dotnet test --project Tests/Tests.csproj --no-build --output Detailed" -f xml -o "coverage.xml"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
           .\.sonar\scanner\dotnet-sonarscanner end
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

@@ -22,9 +22,10 @@ namespace PDFtoZPL
     [SupportedOSPlatform("Windows")]
     [SupportedOSPlatform("Linux")]
     [SupportedOSPlatform("macOS")]
-    [SupportedOSPlatform("iOS13.6")]
-    [SupportedOSPlatform("MacCatalyst13.5")]
+    [SupportedOSPlatform("iOS17.4")]
+    [SupportedOSPlatform("MacCatalyst17.4")]
     [SupportedOSPlatform("Android31.0")]
+    [SupportedOSPlatform("browser")]
 #endif
     public static partial class Conversion
     {
@@ -62,7 +63,7 @@ namespace PDFtoZPL
             // Base64 string -> byte[] -> MemoryStream
             using var pdfStream = new MemoryStream(pdfAsByteArray, false);
 
-            return ConvertPdfPage(pdfStream, page, false, password, pdfOptions, zplOptions);
+            return ConvertPdfPage(pdfStream, page, true, password, pdfOptions, zplOptions);
         }
 
         /// <summary>
@@ -83,10 +84,7 @@ namespace PDFtoZPL
             if (pdfOptions == default)
                 pdfOptions = new PdfOptions();
 
-            // Stream ->PdfiumViewer.PdfDocument -> Image
-            var pdfBitmap = PDFtoImage.Conversion.ToImage(pdfStream, page, leaveOpen, password, pdfOptions);
-
-            // Bitmap -> ZPL code
+            using var pdfBitmap = PDFtoImage.Conversion.ToImage(pdfStream, page, leaveOpen, password, pdfOptions);
             return ConvertBitmap(pdfBitmap, zplOptions);
         }
 
@@ -125,7 +123,7 @@ namespace PDFtoZPL
             // Base64 string -> byte[] -> MemoryStream
             using var pdfStream = new MemoryStream(pdfAsByteArray, false);
 
-            foreach (var zplCode in ConvertPdf(pdfStream, false, password, pdfOptions, zplOptions))
+            foreach (var zplCode in ConvertPdf(pdfStream, true, password, pdfOptions, zplOptions))
             {
                 yield return zplCode;
             }
@@ -148,11 +146,13 @@ namespace PDFtoZPL
             if (pdfOptions == default)
                 pdfOptions = new PdfOptions();
 
-            // Stream ->PdfiumViewer.PdfDocument -> Image
             foreach (var image in PDFtoImage.Conversion.ToImages(pdfStream, leaveOpen, password, pdfOptions))
             {
-                // Bitmap -> ZPL code
-                yield return ConvertBitmap(image, zplOptions);
+                string zpl;
+                using (image)
+                    zpl = ConvertBitmap(image, zplOptions);
+
+                yield return zpl;
             }
         }
 
@@ -171,7 +171,8 @@ namespace PDFtoZPL
             if (pdfAsBase64String == null)
                 throw new ArgumentNullException(nameof(pdfAsBase64String));
 
-            await foreach (var zplCode in ConvertPdfAsync(Convert.FromBase64String(pdfAsBase64String), password, pdfOptions, zplOptions, cancellationToken))
+            cancellationToken.ThrowIfCancellationRequested();
+            await foreach (var zplCode in ConvertPdfAsync(Convert.FromBase64String(pdfAsBase64String), password, pdfOptions, zplOptions, cancellationToken).ConfigureAwait(false))
             {
                 yield return zplCode;
             }
@@ -191,10 +192,10 @@ namespace PDFtoZPL
             if (pdfAsByteArray == null)
                 throw new ArgumentNullException(nameof(pdfAsByteArray));
 
-            // Base64 string -> byte[] -> MemoryStream
+            cancellationToken.ThrowIfCancellationRequested();
             using var pdfStream = new MemoryStream(pdfAsByteArray, false);
 
-            await foreach (var zplCode in ConvertPdfAsync(pdfStream, false, password, pdfOptions, zplOptions, cancellationToken))
+            await foreach (var zplCode in ConvertPdfAsync(pdfStream, true, password, pdfOptions, zplOptions, cancellationToken).ConfigureAwait(false))
             {
                 yield return zplCode;
             }
@@ -208,7 +209,7 @@ namespace PDFtoZPL
         /// <param name="password">The password for opening the PDF. Use <see langword="null"/> if no password is needed.</param>
         /// <param name="pdfOptions">Additional options for PDF rendering.</param>
         /// <param name="zplOptions">Additional options for the ZPL output.</param>
-        /// /// <param name="cancellationToken">The cancellation token to cancel the conversion.</param>
+        /// <param name="cancellationToken">The cancellation token to cancel the conversion.</param>
         /// <returns>The converted PDF pages as ZPL code.</returns>
         public static async IAsyncEnumerable<string> ConvertPdfAsync(Stream pdfStream, bool leaveOpen = false, string? password = null, PdfOptions pdfOptions = default, ZplOptions zplOptions = default, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
@@ -218,13 +219,14 @@ namespace PDFtoZPL
             if (pdfOptions == default)
                 pdfOptions = new PdfOptions();
 
-            // Stream -> PdfiumViewer.PdfDocument -> Image
-            await foreach (var image in PDFtoImage.Conversion.ToImagesAsync(pdfStream, leaveOpen, password, pdfOptions, cancellationToken))
+            await foreach (var image in PDFtoImage.Conversion.ToImagesAsync(pdfStream, leaveOpen, password, pdfOptions, cancellationToken).ConfigureAwait(false))
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                string zpl;
+                using (image)
+                    zpl = await Task.Run(() => ConvertBitmap(image, zplOptions), cancellationToken).ConfigureAwait(false);
 
-                // Bitmap -> ZPL code
-                yield return await Task.Run(() => ConvertBitmap(image, zplOptions), cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                yield return zpl;
             }
         }
 #endif
@@ -237,7 +239,11 @@ namespace PDFtoZPL
         /// <returns>The converted <see cref="SKBitmap"/> as ZPL code.</returns>
         public static string ConvertBitmap(string bitmapPath, ZplOptions zplOptions = default)
         {
-            using var bitmap = SKBitmap.Decode(bitmapPath);
+            if (bitmapPath == null)
+                throw new ArgumentNullException(nameof(bitmapPath));
+
+            using var bitmap = SKBitmap.Decode(bitmapPath)
+                ?? throw new ArgumentException("The file does not contain a decodable bitmap.", nameof(bitmapPath));
             return ConvertBitmap(bitmap, zplOptions);
         }
 
@@ -245,7 +251,7 @@ namespace PDFtoZPL
         /// Converts a given <see cref="SKBitmap"/> into ZPL code.
         /// </summary>
         /// <param name="bitmapAsStream">The <see cref="SKBitmap"/> to convert.</param>
-        /// <param name="leaveOpen"><see langword="true"/> to leave the <paramref name="bitmapAsStream"/> open after the PDF document is loaded; otherwise, <see langword="false"/>.</param>
+        /// <param name="leaveOpen"><see langword="true"/> to leave the <paramref name="bitmapAsStream"/> open after conversion; otherwise, <see langword="false"/>.</param>
         /// <param name="zplOptions">Additional options for the ZPL output.</param>
         /// <returns>The converted <see cref="SKBitmap"/> as ZPL code.</returns>
         public static string ConvertBitmap(Stream bitmapAsStream, bool leaveOpen = false, ZplOptions zplOptions = default)
@@ -253,19 +259,22 @@ namespace PDFtoZPL
             if (bitmapAsStream == null)
                 throw new ArgumentNullException(nameof(bitmapAsStream));
 
-            if (leaveOpen)
+            using var ownedStream = leaveOpen ? null : bitmapAsStream;
+            if (!bitmapAsStream.CanRead)
+                throw new ArgumentException("The bitmap stream must be readable.", nameof(bitmapAsStream));
+
+            using var memoryStream = leaveOpen || !bitmapAsStream.CanSeek ? new MemoryStream() : null;
+            var input = memoryStream ?? bitmapAsStream;
+            if (memoryStream != null)
             {
-                // SKBitmap.Decode will close the stream
-                using var memoryStream = new MemoryStream();
-                bitmapAsStream.CopyTo(memoryStream);
-                memoryStream.Position = 0;
-                using var bitmap = SKBitmap.Decode(memoryStream);
-                return ConvertBitmap(bitmap, zplOptions);
+                bitmapAsStream.CopyTo(memoryStream, 64 * 1024);
             }
 
-            bitmapAsStream.Position = 0;
-            using var bitmap2 = SKBitmap.Decode(bitmapAsStream);
-            return ConvertBitmap(bitmap2, zplOptions);
+            input.Position = 0;
+            using var skiaStream = new SKManagedStream(input);
+            using var bitmap = SKBitmap.Decode(skiaStream)
+                ?? throw new ArgumentException("The stream does not contain a decodable bitmap.", nameof(bitmapAsStream));
+            return ConvertBitmap(bitmap, zplOptions);
         }
 
         /// <summary>
@@ -276,7 +285,11 @@ namespace PDFtoZPL
         /// <returns>The converted <see cref="SKBitmap"/> as ZPL code.</returns>
         public static string ConvertBitmap(byte[] bitmapAsByteArray, ZplOptions zplOptions = default)
         {
-            using var bitmap = SKBitmap.Decode(bitmapAsByteArray);
+            if (bitmapAsByteArray == null)
+                throw new ArgumentNullException(nameof(bitmapAsByteArray));
+
+            using var bitmap = SKBitmap.Decode(bitmapAsByteArray)
+                ?? throw new ArgumentException("The array does not contain a decodable bitmap.", nameof(bitmapAsByteArray));
             return ConvertBitmap(bitmap, zplOptions);
         }
 
@@ -290,6 +303,9 @@ namespace PDFtoZPL
         {
             if (bitmap == null)
                 throw new ArgumentNullException(nameof(bitmap));
+
+            if (bitmap.Width <= 0 || bitmap.Height <= 0)
+                throw new ArgumentException("The bitmap must have a positive width and height.", nameof(bitmap));
 
             return ConvertBitmapImpl(bitmap, zplOptions);
         }

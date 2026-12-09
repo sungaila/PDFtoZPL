@@ -1,0 +1,19 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <BuildType Name="ReleaseSigned" />
+  </Configurations>
+  <Folder Name="/Solution Items/">
+    <File Path="Icon.png" />
+    <File Path="Icon_128.png" />
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="PDFtoZPL/PDFtoZPL.csproj" />
+  <Project Path="Tests/Tests.csproj">
+    <BuildType Solution="ReleaseSigned|*" Project="Release" />
+  </Project>
+  <Project Path="WebConverter/WebConverter.csproj">
+    <BuildType Solution="ReleaseSigned|*" Project="Release" />
+  </Project>
+</Solution>

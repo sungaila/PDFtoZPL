@@ -1,0 +1,7 @@
+<linker>
+	<assembly fullname="PDFtoZPL.WebConverter">
+		<type fullname="PDFtoZPL.WebConverter.Shared.MainLayout" preserve="all" />
+		<type fullname="PDFtoZPL.WebConverter.Pages.Index" preserve="all" />
+		<type fullname="PDFtoZPL.WebConverter.Pages.Readme" preserve="all" />
+	</assembly>
+</linker>

@@ -2,6 +2,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using static PDFtoZPL.Conversion;
 
@@ -27,6 +28,26 @@ namespace PDFtoZPL.Tests
         public void BitmapNullException()
         {
             Assert.ThrowsExactly<ArgumentNullException>(() => ConvertBitmap((Stream)null!));
+        }
+
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public void InvalidBitmapStreamHonorsLeaveOpen(bool leaveOpen)
+        {
+            using var stream = new MemoryStream([1, 2, 3]);
+            var error = Assert.ThrowsExactly<ArgumentException>(() => ConvertBitmap(stream, leaveOpen));
+
+            Assert.AreEqual("bitmapAsStream", error.ParamName);
+            Assert.AreEqual(leaveOpen, stream.CanRead);
+        }
+
+        [TestMethod]
+        public void PdfOptionsForwardGrayscale()
+        {
+            PDFtoImage.RenderOptions options = new PdfOptions(Grayscale: true);
+
+            Assert.IsTrue(options.Grayscale);
         }
 
 #if NET6_0_OR_GREATER
@@ -77,6 +98,18 @@ namespace PDFtoZPL.Tests
         }
 
 #if NET6_0_OR_GREATER
+        [TestMethod]
+        [DataRow(false)]
+        [DataRow(true)]
+        public async Task CanceledPdfEnumerationHonorsLeaveOpen(bool leaveOpen)
+        {
+            using var stream = new MemoryStream();
+            await using var iterator = ConvertPdfAsync(stream, leaveOpen, cancellationToken: new CancellationToken(true)).GetAsyncEnumerator();
+
+            await Assert.ThrowsAsync<OperationCanceledException>(() => iterator.MoveNextAsync().AsTask());
+            Assert.AreEqual(leaveOpen, stream.CanRead);
+        }
+
         [TestMethod]
         public async Task PdfAllAsyncStreamNullException()
         {
