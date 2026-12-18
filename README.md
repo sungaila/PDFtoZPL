@@ -18,7 +18,7 @@ This .NET library is built on top of
 Just call one of the following static methods:
 * `PDFtoZPL.Conversion.ConvertPdfPage()`
 * `PDFtoZPL.Conversion.ConvertPdf()`
-* `PDFtoZPL.Conversion.ConvertPdfAsync()` (on .NET 10 and later)
+* `PDFtoZPL.Conversion.ConvertPdfAsync()`
 * `PDFtoZPL.Conversion.ConvertBitmap()`
 
 ### How does it work?
