@@ -1,7 +1,8 @@
 ﻿<Project Sdk="MSTest.Sdk/4.5.3">
   <!-- Assembly -->
   <PropertyGroup>
-    <TargetFrameworks>net471;net481;net10.0;net11.0</TargetFrameworks>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <TargetFrameworks Condition="'$(OS)' == 'Windows_NT'">net481;$(TargetFrameworks)</TargetFrameworks>
     <AssemblyName>PDFtoZPL.Tests</AssemblyName>
     <RootNamespace>PDFtoZPL.Tests</RootNamespace>
     <IsPackable>false</IsPackable>
@@ -14,8 +15,12 @@
     <Features>strict</Features>
     <WarningsAsErrors>nullable</WarningsAsErrors>
     <NoWarn>CS0618</NoWarn>
-    <PreferNativeArm64 Condition="'$(TargetFramework)' == 'net471' or '$(TargetFramework)' == 'net481'">true</PreferNativeArm64>
-    <Prefer32Bit Condition="'$(TargetFramework)' == 'net471' or '$(TargetFramework)' == 'net481'">false</Prefer32Bit>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net481'">
+    <PlatformTarget Condition="'$(PlatformTarget)' == '' and '$(Platform)' == 'AnyCPU'">AnyCPU</PlatformTarget>
+    <PreferNativeArm64>true</PreferNativeArm64>
+    <Prefer32Bit>false</Prefer32Bit>
   </PropertyGroup>
 
   <ItemGroup>
@@ -71,6 +76,12 @@
 
   <!-- Project references -->
   <ItemGroup>
+    <ProjectReference Include="..\FrameworkTests\NetStandard20Consumer\NetStandard20Consumer.csproj" />
     <ProjectReference Include="..\PDFtoZPL\PDFtoZPL.csproj" />
+  </ItemGroup>
+
+  <!-- Use the patched System.Text.Json version in the .NET Framework test host. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net481'">
+    <PackageReference Include="System.Text.Json" />
   </ItemGroup>
 </Project>

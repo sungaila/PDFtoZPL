@@ -98,17 +98,8 @@ namespace PDFtoZPL
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static byte HandleByteError(byte input, int error)
         {
-#if NETFRAMEWORK
             int value = input + error;
-
-            if (value < 0) return 0;
-            if (value > 255) return 255;
-
-            return (byte)value;
-#else
-            int value = input + error;
-            return (byte)Math.Clamp(value, 0, 255);
-#endif
+            return (byte)Math.Min(255, Math.Max(0, value));
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
