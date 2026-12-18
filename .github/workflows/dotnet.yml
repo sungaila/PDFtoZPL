@@ -237,29 +237,25 @@ jobs:
             10.x
             11.x
           dotnet-quality: 'ga'
-      - name: .NET Framework 4.7.1
-        if: runner.os == 'Windows' && (success() || failure())
-        run: >-
-          dotnet test --project Tests/Tests.csproj -c ${{ env.BUILD_CONFIGURATION }}
-          -f net471 -p:TargetFrameworks=net471 -p:VersionSuffix=ci
-          --report-trx --output Detailed --results-directory TestResults/net471
+      - name: Build test assemblies
+        run: dotnet build Tests/Tests.csproj -c ${{ env.BUILD_CONFIGURATION }} -p:VersionSuffix=ci
       - name: .NET Framework 4.8.1
         if: runner.os == 'Windows' && (success() || failure())
         run: >-
           dotnet test --project Tests/Tests.csproj -c ${{ env.BUILD_CONFIGURATION }}
-          -f net481 -p:TargetFrameworks=net481 -p:VersionSuffix=ci
+          -f net481 --no-build
           --report-trx --output Detailed --results-directory TestResults/net481
       - name: .NET 10
         if: success() || failure()
         run: >-
           dotnet test --project Tests/Tests.csproj -c ${{ env.BUILD_CONFIGURATION }}
-          -f net10.0 -p:TargetFrameworks=net10.0 -p:VersionSuffix=ci
+          -f net10.0 --no-build
           --report-trx --output Detailed --results-directory TestResults/net10.0
       - name: .NET 11
         if: success() || failure()
         run: >-
           dotnet test --project Tests/Tests.csproj -c ${{ env.BUILD_CONFIGURATION }}
-          -f net11.0 -p:TargetFrameworks=net11.0 -p:VersionSuffix=ci
+          -f net11.0 --no-build
           --report-trx --output Detailed --results-directory TestResults/net11.0
       - name: Upload test results
         if: success() || failure()

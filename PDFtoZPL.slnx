@@ -9,6 +9,11 @@
     <File Path="Icon_128.png" />
     <File Path="README.md" />
   </Folder>
+  <Folder Name="/FrameworkTests/">
+    <Project Path="FrameworkTests/NetStandard20Consumer/NetStandard20Consumer.csproj">
+      <BuildType Solution="ReleaseSigned|*" Project="Release" />
+    </Project>
+  </Folder>
   <Project Path="PDFtoZPL/PDFtoZPL.csproj" />
   <Project Path="Tests/Tests.csproj">
     <BuildType Solution="ReleaseSigned|*" Project="Release" />

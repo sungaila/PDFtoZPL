@@ -1,6 +1,11 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PDFtoZPL.FrameworkTests.NetStandard20Consumer;
 using System;
 using System.IO;
+#if NETFRAMEWORK
+using System.Reflection;
+using System.Runtime.Versioning;
+#endif
 using System.Threading;
 using System.Threading.Tasks;
 using static PDFtoZPL.Conversion;
@@ -89,6 +94,17 @@ namespace PDFtoZPL.Tests
             }
 
             Assert.AreEqual(_expectedZplResults.Length, page);
+        }
+
+        [TestMethod]
+        public void NetStandard20ConsumerConvertsLastPage()
+        {
+#if NETFRAMEWORK
+            var libraryFramework = typeof(Conversion).Assembly.GetCustomAttribute<TargetFrameworkAttribute>()?.FrameworkName;
+            Assert.AreEqual(".NETStandard,Version=v2.0", libraryFramework);
+#endif
+            var pdf = File.ReadAllBytes(Path.Combine("Assets", "Wikimedia_Commons_web.pdf"));
+            Assert.AreEqual(_expectedZplResults[^1], PageSelection.ConvertLastPage(pdf, dpi: 40));
         }
 
 #if NET6_0_OR_GREATER
