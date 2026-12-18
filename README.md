@@ -27,10 +27,3 @@ Just call one of the following static methods:
 2. Convert the bitmap into a ^GF (Graphic Field) command
 3. Compress the command hexdecimal data to shrink the ZPL code in size
 4. Return the generated ZPL code
-
-## Target frameworks
-
-The NuGet package targets .NET Standard 2.0, .NET Standard 2.1, .NET 10, and .NET 11.
-.NET Framework projects use the .NET Standard 2.0 build. Microsoft recommends version 4.7.2 or later. [See the .NET Standard compatibility table.](https://learn.microsoft.com/en-us/dotnet/standard/net-standard)
-
-When upgrading an application that runs on .NET Framework, rebuild any assemblies compiled against the old .NET Framework targets that use `init` setters on `PdfOptions` or `ZplOptions`.
