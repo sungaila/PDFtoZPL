@@ -39,8 +39,6 @@ if ('serviceWorker' in navigator) {
             history.replaceState(history.state, '', url);
             if (data.file) acceptFile(data.file);
         }
-        if (data?.type === 'offline-ready' && root)
-            root.querySelector('[data-offline]').hidden = false;
     });
     if (share) {
         try {
@@ -57,13 +55,6 @@ export function connect(host) {
     root = host;
     controller = new AbortController();
     const { signal } = controller;
-
-    if ('serviceWorker' in navigator)
-        navigator.serviceWorker.ready
-            .then(registration => {
-                if (!signal.aborted) registration.active?.postMessage({ type: 'check-offline' });
-            })
-            .catch(error => console.warn('Could not check offline availability.', error));
 
     setupHelp(host, signal);
     host.addEventListener('invalid', event => {
@@ -87,6 +78,10 @@ export function showInvalidField(host) {
     invalid.focus();
 }
 
+function titlebarHeight() {
+    return Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+}
+
 function setupHelp(host, signal) {
     let button;
     let tip;
@@ -103,11 +98,12 @@ function setupHelp(host, signal) {
     function position() {
         if (!button) return;
         const rect = button.getBoundingClientRect();
-        if (!rect.height || rect.bottom < 0 || rect.top > innerHeight) return hide();
+        const inset = titlebarHeight();
+        if (!rect.height || rect.bottom < inset || rect.top > innerHeight) return hide();
         const left = rect.left + (rect.width - tip.offsetWidth) / 2;
         tip.style.left = Math.max(8, Math.min(left, innerWidth - tip.offsetWidth - 8)) + 'px';
         const top = rect.top - tip.offsetHeight;
-        tip.style.top = (top < 8 ? rect.bottom : top) + 'px';
+        tip.style.top = (top < inset + 8 ? rect.bottom : top) + 'px';
     }
 
     function show(target) {
@@ -211,7 +207,8 @@ export async function reveal(preview, title, url) {
     const settings = root.querySelector('.settings');
     const rect = preview.getBoundingClientRect();
     const stacked = rect.top >= settings.getBoundingClientRect().bottom;
-    const scroll = rect.bottom < 0 || (stacked && (rect.top < 0 || title.getBoundingClientRect().bottom > innerHeight));
+    const inset = titlebarHeight();
+    const scroll = rect.bottom < inset || (stacked && (rect.top < inset || title.getBoundingClientRect().bottom > innerHeight));
     if (scroll || document.activeElement === document.body)
         title.focus({ preventScroll: true });
     if (scroll) {

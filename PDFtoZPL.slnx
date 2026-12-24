@@ -6,7 +6,9 @@
   </Configurations>
   <Folder Name="/Solution Items/">
     <File Path="Icon.png" />
+    <File Path="Icon.svg" />
     <File Path="Icon_128.png" />
+    <File Path="Icon_Monochrome.svg" />
     <File Path="README.md" />
   </Folder>
   <Folder Name="/FrameworkTests/">
