@@ -81,7 +81,7 @@ jobs:
   dependency-review:
     name: Dependency review
     needs: dependency-submission
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     if: github.event_name == 'pull_request'
     permissions:
       contents: read
@@ -268,7 +268,7 @@ jobs:
   publish-test-results:
     name: Publish tests results
     needs: test
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     permissions:
       checks: write
       pull-requests: write
@@ -283,7 +283,7 @@ jobs:
           pattern: Test results (*)
           path: artifacts
       - name: Publish test results
-        uses: EnricoMi/publish-unit-test-result-action@v2
+        uses: EnricoMi/publish-unit-test-result-action/linux@v2
         with:
           files: artifacts/**/*.trx
           check_name: Test results
