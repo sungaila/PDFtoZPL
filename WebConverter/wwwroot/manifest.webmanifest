@@ -29,11 +29,11 @@
       "id": "de.sungaila.pdftozpl"
     }
   ],
-  "scope": "/",
+  "scope": "./",
   "handle_links": "not-preferred",
   "file_handlers": [
     {
-      "action": "/",
+      "action": "./",
       "accept": {
         "application/pdf": [ ".pdf" ],
         "image/bmp": [ ".bmp" ],
@@ -59,7 +59,7 @@
   },
   "share_target": {
     "method": "POST",
-    "action": "/receive-webshare",
+    "action": "./receive-webshare",
     "enctype": "multipart/form-data",
     "params": {
       "files": [
@@ -73,60 +73,18 @@
   "iarc_rating_id": "350e96eb-b262-4df4-a363-bf19ad6f69d4",
   "screenshots": [
     {
-      "src": "screenshots/narrow_1.jpg",
-      "sizes": "1080x1920",
-      "type": "image/jpeg",
+      "src": "screenshots/conversion-mobile.webp",
+      "sizes": "412x823",
+      "type": "image/webp",
       "form_factor": "narrow",
-      "label": "PDFtoZPL on mobile"
+      "label": "Choose a file and ZPL encoding on mobile"
     },
     {
-      "src": "screenshots/narrow_2.jpg",
-      "sizes": "1080x1920",
-      "type": "image/jpeg",
-      "form_factor": "narrow",
-      "label": "PDFtoZPL with options"
-    },
-    {
-      "src": "screenshots/narrow_3.jpg",
-      "sizes": "1080x1920",
-      "type": "image/jpeg",
+      "src": "screenshots/conversion-desktop.webp",
+      "sizes": "1350x940",
+      "type": "image/webp",
       "form_factor": "wide",
-      "label": "PDFtoZPL in dark theme"
-    },
-    {
-      "src": "screenshots/narrow_4.jpg",
-      "sizes": "1080x1920",
-      "type": "image/jpeg",
-      "form_factor": "wide",
-      "label": "PDFtoZPL runs in any browser"
-    },
-    {
-      "src": "screenshots/wide_big_light.png",
-      "sizes": "1872x1040",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "PDFtoZPL on desktop (light theme)"
-    },
-    {
-      "src": "screenshots/wide_small_light.png",
-      "sizes": "898x1043",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "PDFtoZPL on desktop (light theme; small)"
-    },
-    {
-      "src": "screenshots/wide_big_dark.png",
-      "sizes": "1872x1040",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "PDFtoZPL on desktop (dark theme)"
-    },
-    {
-      "src": "screenshots/wide_small_dark.png",
-      "sizes": "898x1043",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "PDFtoZPL on desktop (dark theme; small)"
+      "label": "PDFtoZPL conversion and label preview on desktop"
     }
   ],
   "icons": [

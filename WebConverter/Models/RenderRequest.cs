@@ -1,172 +1,137 @@
-﻿using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.AspNetCore.Components.Forms;
 using PDFtoImage;
 using SkiaSharp;
 using System;
-using System.ComponentModel.DataAnnotations;
+using System.Collections.Generic;
+using System.Drawing;
 using System.IO;
 
 namespace PDFtoZPL.WebConverter.Models
 {
-    public class RenderRequest : IDisposable
+    public sealed class RenderRequest : IDisposable
     {
-        public static readonly SKEncodedImageFormat[] FormatWhitelist =
-        [
-            SKEncodedImageFormat.Png,
-            SKEncodedImageFormat.Jpeg,
-            SKEncodedImageFormat.Webp
-        ];
-
-        private bool disposedValue;
-
-        [Required(ErrorMessage = "Select a PDF file to convert.")]
         public IBrowserFile? File { get; set; }
-
+        public MemoryStream? Input { get; set; }
+        public bool IsPdf => File == null || File.ContentType.Equals("application/pdf", StringComparison.OrdinalIgnoreCase)
+            || Path.GetExtension(File.Name).Equals(".pdf", StringComparison.OrdinalIgnoreCase);
         public string? Password { get; set; }
 
-        [Required]
-        public SKEncodedImageFormat Format { get; set; } = SKEncodedImageFormat.Png;
+        public int Page { get; set; } = 1;
+        public int PageIndex => Page - 1;
 
-        [Required]
         public BitmapEncodingKind Encoding { get; set; } = BitmapEncodingKind.Base64Compressed;
+        public DitheringKind Dithering { get; set; }
 
-        public static string GetEncodingLocalized(BitmapEncodingKind encoding) => encoding switch
+        public int Threshold { get; set; } = 128;
+
+        public bool IncludeStartFormat { get; set; } = true;
+        public bool SetLabelLength { get; set; } = true;
+        public bool SetPrintWidth { get; set; } = true;
+        public bool UsePrintQuantity { get; set; }
+        public bool UseLabelTop { get; set; }
+        public bool UseLabelShift { get; set; }
+
+        public bool IsPrintQuantityActive => IncludeStartFormat && UsePrintQuantity;
+        public bool IsLabelTopActive => IncludeStartFormat && UseLabelTop;
+        public bool IsLabelShiftActive => IncludeStartFormat && UseLabelShift;
+
+        public int PrintQuantity { get; set; } = 1;
+
+        public int LabelTop { get; set; }
+
+        public int LabelShift { get; set; }
+
+        public int? Width { get; set; }
+
+        public int? Height { get; set; }
+
+        public int Dpi { get; set; } = new PdfOptions().Dpi;
+        public bool UseDpi => Width == null && Height == null;
+        public bool CanKeepAspectRatio => Width.HasValue != Height.HasValue;
+        public PdfRotation Rotation { get; set; }
+        public bool WithAnnotations { get; set; } = true;
+        public bool WithFormFill { get; set; } = true;
+        public bool Grayscale { get; set; }
+        public bool WithAspectRatio { get; set; } = true;
+        public bool AntiAliasingText { get; set; } = true;
+        public bool AntiAliasingImages { get; set; } = true;
+        public bool AntiAliasingPaths { get; set; } = true;
+        public string BackgroundColor { get; set; } = "#FFFFFF";
+
+        public int Opacity { get; set; } = 255;
+
+        public bool UseBounds { get; set; }
+        public float BoundsX { get; set; }
+        public float BoundsY { get; set; }
+        public float BoundsWidth { get; set; } = 1000;
+        public float BoundsHeight { get; set; } = 1000;
+        public bool UseTiling { get; set; } = true;
+        public bool DpiRelativeToBounds { get; set; }
+
+        public IEnumerable<(string Field, string Message)> Validate()
         {
-            BitmapEncodingKind.Hexadecimal => "Hexadecimal [not recommended]",
-            BitmapEncodingKind.HexadecimalCompressed => "Hexadecimal with compression",
-            BitmapEncodingKind.Base64 => "Base64 [not recommended]",
-            BitmapEncodingKind.Base64Compressed => "Base64 with compression",
+            if (Threshold is < 0 or > 255)
+                yield return (nameof(Threshold), "Threshold must be between 0 and 255.");
+            if (IsPrintQuantityActive && PrintQuantity is < 1 or > 99999999)
+                yield return (nameof(PrintQuantity), "Print quantity must be between 1 and 99,999,999.");
+            if (IsLabelTopActive && LabelTop is < -120 or > 120)
+                yield return (nameof(LabelTop), "Label top must be between −120 and 120 dots.");
+            if (IsLabelShiftActive && LabelShift is < -9999 or > 9999)
+                yield return (nameof(LabelShift), "Label shift must be between −9999 and 9999 dots.");
+
+            if (!IsPdf)
+                yield break;
+
+            if (Page < 1)
+                yield return (nameof(Page), "Page must be at least 1.");
+            if (Width < 1)
+                yield return (nameof(Width), "Width must be at least 1 pixel.");
+            if (Height < 1)
+                yield return (nameof(Height), "Height must be at least 1 pixel.");
+            if (UseDpi && Dpi < 1)
+                yield return (nameof(Dpi), "DPI must be at least 1.");
+            if (Opacity is < 0 or > 255)
+                yield return (nameof(Opacity), "Opacity must be between 0 and 255.");
+        }
+
+        public PdfOptions GetPdfOptions() => new(
+            Dpi: UseDpi ? Dpi : new PdfOptions().Dpi,
+            Width: Width,
+            Height: Height,
+            WithAnnotations: WithAnnotations,
+            WithFormFill: WithFormFill,
+            WithAspectRatio: CanKeepAspectRatio && WithAspectRatio,
+            Rotation: Rotation,
+            AntiAliasing: (AntiAliasingText ? PdfAntiAliasing.Text : 0)
+                | (AntiAliasingImages ? PdfAntiAliasing.Images : 0)
+                | (AntiAliasingPaths ? PdfAntiAliasing.Paths : 0),
+            BackgroundColor: SKColor.Parse(BackgroundColor).WithAlpha((byte)Opacity),
+            Bounds: UseBounds ? new RectangleF(BoundsX, BoundsY, BoundsWidth, BoundsHeight) : null,
+            UseTiling: UseTiling,
+            DpiRelativeToBounds: UseBounds && DpiRelativeToBounds,
+            Grayscale: Grayscale);
+
+        public ZplOptions GetZplOptions() => new(
+            EncodingKind: Encoding,
+            GraphicFieldOnly: !IncludeStartFormat,
+            SetLabelLength: IncludeStartFormat && SetLabelLength,
+            Threshold: (byte)Threshold,
+            DitheringKind: Dithering,
+            PrintQuantity: IsPrintQuantityActive ? (uint)PrintQuantity : 0,
+            LabelTop: IsLabelTopActive ? (sbyte)LabelTop : (sbyte)0,
+            LabelShift: IsLabelShiftActive ? (short)LabelShift : (short)0,
+            SetPrintWidth: IncludeStartFormat && SetPrintWidth);
+
+        public static string EncodingName(BitmapEncodingKind encoding) => encoding switch
+        {
+            BitmapEncodingKind.Hexadecimal => "Hexadecimal",
+            BitmapEncodingKind.HexadecimalCompressed => "Hex (RLE)",
+            BitmapEncodingKind.Base64 => "Base64 (B64)",
+            BitmapEncodingKind.Base64Compressed => "Base64 (Z64)",
             _ => throw new ArgumentOutOfRangeException(nameof(encoding))
         };
 
-        [Required]
-        public bool WithAnnotations { get; set; } = true;
-
-        [Required]
-        [Range(0, 100, ErrorMessage = "Quality invalid (1-100).")]
-        public int Quality { get; set; } = 100;
-
-        [Range(1, int.MaxValue, ErrorMessage = "Width invalid (≥0).")]
-        public int? Width { get; set; } = null;
-
-        [Range(1, int.MaxValue, ErrorMessage = "Height invalid (≥0).")]
-        public int? Height { get; set; } = null;
-
-        [Required]
-        [Range(1, int.MaxValue, ErrorMessage = "DPI invalid (≥0).")]
-        public int Dpi { get; set; } = 203;
-
-        [Required]
-        [Range(0, int.MaxValue, ErrorMessage = "Page number invalid (≥0).")]
-        public int Page { get; set; } = 0;
-
-        [Required]
-        public bool GraphicFieldOnly { get; set; } = false;
-
-        [Required]
-        public bool IncludeStartFormat
-        {
-            get => !GraphicFieldOnly;
-            set => GraphicFieldOnly = !value;
-        }
-
-        [Required]
-        public bool SetLabelLength { get; set; } = true;
-
-        [Required]
-        public bool SetPrintWidth { get; set; } = true;
-
-        [Required]
-        public bool WithFormFill { get; set; } = true;
-
-        [Required]
-        public bool WithAspectRatio { get; set; } = true;
-
-        [Required]
-        public bool AntiAliasingText { get; set; } = true;
-
-        [Required]
-        public bool AntiAliasingImages { get; set; } = true;
-
-        [Required]
-        public bool AntiAliasingPaths { get; set; } = true;
-
-        [Required]
-        public string BackgroundColor { get; set; } = "#FFFFFF";
-
-        [Range(byte.MinValue, byte.MaxValue, ErrorMessage = "Opacity invalid (0-255).")]
-        public int Opacity { get; set; } = 255;
-
-        [Required]
-        public PdfRotation Rotation { get; set; } = PdfRotation.Rotate0;
-
-        public static string GetRotationLocalized(PdfRotation rotation) => rotation switch
-        {
-            PdfRotation.Rotate0 => "0°",
-            PdfRotation.Rotate90 => "90°",
-            PdfRotation.Rotate180 => "180°",
-            PdfRotation.Rotate270 => "270°",
-            _ => throw new ArgumentOutOfRangeException(nameof(rotation))
-        };
-
-        public byte Threshold { get; set; } = 128;
-
-        [Required]
-        [Range(0, byte.MaxValue, ErrorMessage = "Threshold number invalid (must be between 0 and 255).")]
-        public int ThresholdAsInt
-        {
-            get => Threshold;
-            set => Threshold = (byte)value;
-        }
-
-        [Required]
-        public DitheringKind Dithering { get; set; } = DitheringKind.None;
-
-        [Required]
-        public bool UseBounds { get; set; } = false;
-
-        [Required]
-        [Range(float.MinValue, float.MaxValue)]
-        public float BoundsX { get; set; } = 0f;
-
-        [Required]
-        [Range(float.MinValue, float.MaxValue)]
-        public float BoundsY { get; set; } = 0f;
-
-        [Required]
-        [Range(float.MinValue, float.MaxValue)]
-        public float BoundsWidth { get; set; } = 1000f;
-
-        [Required]
-        [Range(float.MinValue, float.MaxValue)]
-        public float BoundsHeight { get; set; } = 1000f;
-
-        [Required]
-        public bool UseTiling { get; set; } = true;
-
-        public bool DpiRelativeToBounds { get; set; } = false;
-
-        [Required]
-        public bool UsePrintQuantity { get; set; } = false;
-
-        [Required]
-        [Range(1, 99999999)]
-        public int PrintQuantity { get; set; } = 1;
-
-        [Required]
-        public bool UseLabelTop { get; set; } = false;
-
-        [Required]
-        [Range(-120, 120)]
-        public int LabelTop { get; set; } = 0;
-
-        [Required]
-        public bool UseLabelShift { get; set; } = false;
-
-        [Required]
-        [Range(-9999, 9999)]
-        public int LabelShift { get; set; } = 0;
-
-        public static string GetDitheringLocalized(DitheringKind dithering) => dithering switch
+        public static string DitheringName(DitheringKind dithering) => dithering switch
         {
             DitheringKind.None => "None",
             DitheringKind.FloydSteinberg => "Floyd–Steinberg",
@@ -174,47 +139,10 @@ namespace PDFtoZPL.WebConverter.Models
             _ => throw new ArgumentOutOfRangeException(nameof(dithering))
         };
 
-        public static string GetMimeType(SKEncodedImageFormat format) => format switch
-        {
-            SKEncodedImageFormat.Png => "image/png",
-            SKEncodedImageFormat.Jpeg => "image/jpeg",
-            SKEncodedImageFormat.Webp => "image/webp",
-            _ => throw new ArgumentOutOfRangeException(nameof(format))
-        };
-
-        public static string GetOutputFileName(RenderRequest model) => $"{model.File!.Name}.txt";
-
-        public Stream? Input { get; set; }
-
-        public string? Output { get; set; }
-
-        public Stream? OutputPreviewImage { get; set; }
-
-        public override string ToString()
-        {
-            return $"{nameof(RenderRequest)} {nameof(File)}={File?.Name ?? "<null>"}, {nameof(Password)}={(!string.IsNullOrEmpty(Password) ? "<password>" : "<null>")}, {nameof(Page)}={Page}, {nameof(Format)}={Format}, {nameof(Quality)}={Quality}, {nameof(Width)}={(Width != null ? Width.Value : "<null>")}, {nameof(Height)}={(Height != null ? Height.Value : "<null>")}, {nameof(Dpi)}={Dpi}, {nameof(Rotation)}={Rotation}, {nameof(WithAspectRatio)}={WithAspectRatio}, {nameof(WithAnnotations)}={WithAnnotations}, {nameof(WithFormFill)}={WithFormFill}";
-        }
-
-        protected virtual void Dispose(bool disposing)
-        {
-            if (!disposedValue)
-            {
-                if (disposing)
-                {
-                    Input?.Dispose();
-                    Input = null;
-                    OutputPreviewImage?.Dispose();
-                    OutputPreviewImage = null;
-                }
-
-                disposedValue = true;
-            }
-        }
-
         public void Dispose()
         {
-            Dispose(disposing: true);
-            GC.SuppressFinalize(this);
+            Input?.Dispose();
+            Input = null;
         }
     }
 }

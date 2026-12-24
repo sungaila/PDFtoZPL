@@ -1,0 +1,181 @@
+@using PDFtoZPL.WebConverter.Models
+
+<fieldset>
+    <legend>Monochrome conversion</legend>
+    <div class="field-grid">
+        <div>
+            <SettingLabel For="threshold" Text="Threshold" Hint="Use 0–255. Higher values turn more pixels black." Example="@Sample.ZplOption(nameof(ZplOptions.Threshold))" />
+            <input type="range" @bind="Model.Threshold" @bind:after="NotifyThresholdChanged" class="form-range threshold-slider"
+                   aria-label="Threshold slider" aria-describedby="threshold-hint" min="0" max="255" />
+            <InputNumber @bind-Value="Model.Threshold" id="threshold" class="form-control" aria-describedby="threshold-hint" min="0" max="255" required />
+        </div>
+        <div>
+            <SettingLabel For="dithering" Text="Dithering" Hint="Use a dot pattern to approximate shades of gray. None uses the threshold alone." Example="@Sample.ZplOption(nameof(ZplOptions.DitheringKind))" />
+            <InputSelect @bind-Value="Model.Dithering" id="dithering" class="form-select" aria-describedby="dithering-hint">
+                @foreach (var value in Enum.GetValues<DitheringKind>())
+                {
+                    <option value="@value">@RenderRequest.DitheringName(value)</option>
+                }
+            </InputSelect>
+        </div>
+    </div>
+</fieldset>
+
+<fieldset>
+    <legend>Label commands</legend>
+    <div class="check">
+        <InputCheckbox @bind-Value="Model.IncludeStartFormat" id="includeStartFormat" class="form-check-input" aria-describedby="includeStartFormat-hint" />
+        <SettingLabel For="includeStartFormat" Text="Include start format (^XA)" Hint="Wrap the graphic in a complete label. Turn this off to return only the graphic field (^GF)." Example="@Sample.ZplOption(nameof(ZplOptions.GraphicFieldOnly))" />
+    </div>
+    <div class="check">
+        <InputCheckbox @bind-Value="Model.SetLabelLength" id="setLabelLength" class="form-check-input" aria-describedby="setLabelLength-hint" disabled="@(!Model.IncludeStartFormat)" />
+        <SettingLabel For="setLabelLength" Text="Include label length (^LL)" Hint="Set the label length to the height of the output image in dots." Example="@Sample.ZplOption(nameof(ZplOptions.SetLabelLength))" />
+    </div>
+    <div class="check">
+        <InputCheckbox @bind-Value="Model.SetPrintWidth" id="setPrintWidth" class="form-check-input" aria-describedby="setPrintWidth-hint" disabled="@(!Model.IncludeStartFormat)" />
+        <SettingLabel For="setPrintWidth" Text="Include print width (^PW)" Hint="Set the print width to the width of the output image in dots." Example="@Sample.ZplOption(nameof(ZplOptions.SetPrintWidth))" />
+    </div>
+    <div class="field-grid">
+        <div class="check">
+            <InputCheckbox @bind-Value="Model.UsePrintQuantity" id="usePrintQuantity" class="form-check-input" aria-describedby="usePrintQuantity-hint" disabled="@(!Model.IncludeStartFormat)" />
+            <SettingLabel For="usePrintQuantity" Text="Print quantity (^PQ)" Hint="Set the number of copies to print." Example="@Sample.ZplOption(nameof(ZplOptions.PrintQuantity))" />
+        </div>
+        <InputNumber @key="@( (nameof(Model.PrintQuantity), Model.IsPrintQuantityActive) )" @bind-Value="Model.PrintQuantity" id="printQuantity" class="form-control" aria-label="Number of copies" aria-describedby="usePrintQuantity-hint" min="1" max="99999999" required disabled="@(!Model.IsPrintQuantityActive)" />
+
+        <div class="check">
+            <InputCheckbox @bind-Value="Model.UseLabelTop" id="useLabelTop" class="form-check-input" aria-describedby="useLabelTop-hint" disabled="@(!Model.IncludeStartFormat)" />
+            <SettingLabel For="useLabelTop" Text="Label top (^LT)" Hint="Move the label up or down by up to 120 dot rows. Positive values move it down." Example="@Sample.ZplOption(nameof(ZplOptions.LabelTop))" />
+        </div>
+        <InputNumber @key="@( (nameof(Model.LabelTop), Model.IsLabelTopActive) )" @bind-Value="Model.LabelTop" id="labelTop" class="form-control" aria-label="Vertical offset in dots" aria-describedby="useLabelTop-hint" min="-120" max="120" required disabled="@(!Model.IsLabelTopActive)" />
+
+        <div class="check">
+            <InputCheckbox @bind-Value="Model.UseLabelShift" id="useLabelShift" class="form-check-input" aria-describedby="useLabelShift-hint" disabled="@(!Model.IncludeStartFormat)" />
+            <SettingLabel For="useLabelShift" Text="Label shift (^LS)" Hint="Move the label horizontally by up to 9999 dots. Negative values move it right." Example="@Sample.ZplOption(nameof(ZplOptions.LabelShift))" />
+        </div>
+        <InputNumber @key="@( (nameof(Model.LabelShift), Model.IsLabelShiftActive) )" @bind-Value="Model.LabelShift" id="labelShift" class="form-control" aria-label="Horizontal offset in dots" aria-describedby="useLabelShift-hint" min="-9999" max="9999" required disabled="@(!Model.IsLabelShiftActive)" />
+    </div>
+</fieldset>
+
+@if (Model.IsPdf)
+{
+    <fieldset>
+        <legend>Size &amp; rotation</legend>
+        <div class="field-grid">
+            <div>
+                <SettingLabel For="width" Text="Width (px)" Hint="Set the width before rotation, or leave both dimensions blank to use DPI." Example="@Sample.PdfOption(nameof(PdfOptions.Width))" />
+                <InputNumber @bind-Value="Model.Width" id="width" class="form-control" aria-describedby="width-hint" min="1" placeholder="Auto" />
+            </div>
+            <div>
+                <SettingLabel For="height" Text="Height (px)" Hint="Set the height before rotation, or leave both dimensions blank to use DPI." Example="@Sample.PdfOption(nameof(PdfOptions.Height))" />
+                <InputNumber @bind-Value="Model.Height" id="height" class="form-control" aria-describedby="height-hint" min="1" placeholder="Auto" />
+            </div>
+            <div>
+                <SettingLabel For="dpi" Text="DPI" Hint="Dots per inch control resolution when both width and height are blank. Use 72 for one pixel per PDF point." Example="@Sample.PdfOption(nameof(PdfOptions.Dpi))" />
+                <InputNumber @key="Model.UseDpi" @bind-Value="Model.Dpi" id="dpi" class="form-control" aria-describedby="dpi-hint" required min="1" disabled="@(!Model.UseDpi)" />
+            </div>
+            <div>
+                <SettingLabel For="rotation" Text="Rotation" Hint="Rotate the image clockwise in 90° steps." Example="@Sample.PdfOption(nameof(PdfOptions.Rotation))" />
+                <InputSelect @bind-Value="Model.Rotation" id="rotation" class="form-select" aria-describedby="rotation-hint">
+                    <option value="Rotate0">0°</option>
+                    <option value="Rotate90">90°</option>
+                    <option value="Rotate180">180°</option>
+                    <option value="Rotate270">270°</option>
+                </InputSelect>
+            </div>
+        </div>
+        <div class="check">
+            <InputCheckbox @bind-Value="Model.WithAspectRatio" id="withAspectRatio" class="form-check-input" aria-describedby="withAspectRatio-hint" disabled="@(!Model.CanKeepAspectRatio)" />
+            <SettingLabel For="withAspectRatio" Text="Keep aspect ratio" Hint="Set just one dimension to calculate the other from the original proportions." Example="@Sample.PdfOption(nameof(PdfOptions.WithAspectRatio))" />
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>Rendering</legend>
+        <div class="check">
+            <InputCheckbox @bind-Value="Model.UseTiling" id="useTiling" class="form-check-input" aria-describedby="useTiling-hint" />
+            <SettingLabel For="useTiling" Text="Tiled rendering" Hint="Render in smaller sections and merge them. This can prevent missing text and other problems at high resolutions." Example="@Sample.PdfOption(nameof(PdfOptions.UseTiling))" />
+        </div>
+        <div class="check">
+            <InputCheckbox @bind-Value="Model.WithAnnotations" id="withAnnotations" class="form-check-input" aria-describedby="withAnnotations-hint" />
+            <SettingLabel For="withAnnotations" Text="Annotations" Hint="Include PDF annotations such as highlights and notes." Example="@Sample.PdfOption(nameof(PdfOptions.WithAnnotations))" />
+        </div>
+        <div class="check">
+            <InputCheckbox @bind-Value="Model.WithFormFill" id="withFormFill" class="form-check-input" aria-describedby="withFormFill-hint" />
+            <SettingLabel For="withFormFill" Text="Form fill" Hint="Show interactive form fields and their filled-in values." Example="@Sample.PdfOption(nameof(PdfOptions.WithFormFill))" />
+        </div>
+        <div class="check">
+            <InputCheckbox @bind-Value="Model.Grayscale" id="grayscale" class="form-check-input" aria-describedby="grayscale-hint" />
+            <SettingLabel For="grayscale" Text="Grayscale" Hint="Render the PDF in shades of gray before applying the threshold and dithering." Example="@Sample.PdfOption(nameof(PdfOptions.Grayscale))" />
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>Anti-aliasing</legend>
+        <div class="check">
+            <InputCheckbox @bind-Value="Model.AntiAliasingText" id="antiAliasingText" class="form-check-input" aria-describedby="antiAliasingText-hint" />
+            <SettingLabel For="antiAliasingText" Text="Text" Hint="Smooth the edges of letters and numbers." Example="@Sample.PdfOption(nameof(PdfOptions.AntiAliasing))" />
+        </div>
+        <div class="check">
+            <InputCheckbox @bind-Value="Model.AntiAliasingImages" id="antiAliasingImages" class="form-check-input" aria-describedby="antiAliasingImages-hint" />
+            <SettingLabel For="antiAliasingImages" Text="Images" Hint="Smooth embedded images when they are resized." Example="@Sample.PdfOption(nameof(PdfOptions.AntiAliasing))" />
+        </div>
+        <div class="check">
+            <InputCheckbox @bind-Value="Model.AntiAliasingPaths" id="antiAliasingPaths" class="form-check-input" aria-describedby="antiAliasingPaths-hint" />
+            <SettingLabel For="antiAliasingPaths" Text="Paths" Hint="Smooth lines and curves in vector graphics." Example="@Sample.PdfOption(nameof(PdfOptions.AntiAliasing))" />
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>Background</legend>
+        <div class="field-grid">
+            <div>
+                <SettingLabel For="backgroundColor" Text="Color" Hint="Fill the area behind page content with this color." Example="@Sample.PdfOption(nameof(PdfOptions.BackgroundColor))" />
+                <InputText @bind-Value="Model.BackgroundColor" type="color" id="backgroundColor" class="form-control form-control-color w-100" aria-describedby="backgroundColor-hint" />
+            </div>
+            <div>
+                <SettingLabel For="opacity" Text="Opacity" Hint="0 is transparent and 255 is opaque before converting the page to monochrome." Example="@Sample.PdfOption(nameof(PdfOptions.BackgroundColor))" />
+                <InputNumber @bind-Value="Model.Opacity" id="opacity" class="form-control" aria-describedby="opacity-hint" min="0" max="255" required />
+            </div>
+        </div>
+    </fieldset>
+    <fieldset>
+        <legend>Crop &amp; margins</legend>
+        <div class="check">
+            <InputCheckbox @bind-Value="Model.UseBounds" id="boundsText" class="form-check-input" aria-describedby="boundsText-hint" />
+            <SettingLabel For="boundsText" Text="Custom bounds" Hint="Select a rectangle in PDF points. Use a smaller rectangle to crop the page or extend it to add margins." Example="@Sample.PdfOption(nameof(PdfOptions.Bounds))" />
+        </div>
+        @if (Model.UseBounds)
+        {
+            <div class="field-grid">
+                <div>
+                    <SettingLabel For="boundsX" Text="Left (pt)" Hint="Horizontal offset from the left edge. Negative values add a left margin." Example="@Sample.PdfOption(nameof(PdfOptions.Bounds))" />
+                    <InputNumber @bind-Value="Model.BoundsX" id="boundsX" class="form-control" aria-describedby="boundsX-hint" step="any" required />
+                </div>
+                <div>
+                    <SettingLabel For="boundsY" Text="Top (pt)" Hint="Vertical offset from the top edge. Negative values add a top margin." Example="@Sample.PdfOption(nameof(PdfOptions.Bounds))" />
+                    <InputNumber @bind-Value="Model.BoundsY" id="boundsY" class="form-control" aria-describedby="boundsY-hint" step="any" required />
+                </div>
+                <div>
+                    <SettingLabel For="boundsWidth" Text="Crop width (pt)" Hint="Width of the selected rectangle in PDF points." Example="@Sample.PdfOption(nameof(PdfOptions.Bounds))" />
+                    <InputNumber @bind-Value="Model.BoundsWidth" id="boundsWidth" class="form-control" aria-describedby="boundsWidth-hint" step="any" min="0.000001" required />
+                </div>
+                <div>
+                    <SettingLabel For="boundsHeight" Text="Crop height (pt)" Hint="Height of the selected rectangle in PDF points." Example="@Sample.PdfOption(nameof(PdfOptions.Bounds))" />
+                    <InputNumber @bind-Value="Model.BoundsHeight" id="boundsHeight" class="form-control" aria-describedby="boundsHeight-hint" step="any" min="0.000001" required />
+                </div>
+            </div>
+            <div class="check">
+                <InputCheckbox @bind-Value="Model.DpiRelativeToBounds" id="dpiRelativeToBounds" class="form-check-input" aria-describedby="dpiRelativeToBounds-hint" />
+                <SettingLabel For="dpiRelativeToBounds" Text="DPI relative to bounds" Hint="Use the selected rectangle for resolution and aspect ratio calculations." Example="@Sample.PdfOption(nameof(PdfOptions.DpiRelativeToBounds))" />
+            </div>
+        }
+    </fieldset>
+
+}
+
+@code {
+    [Parameter, EditorRequired] public RenderRequest Model { get; set; } = default!;
+
+    [CascadingParameter] private EditContext EditContext { get; set; } = default!;
+
+    private CodeSample Sample => new(Model);
+
+    private void NotifyThresholdChanged() => EditContext.NotifyFieldChanged(new FieldIdentifier(Model, nameof(RenderRequest.Threshold)));
+}
