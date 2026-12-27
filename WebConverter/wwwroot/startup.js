@@ -12,6 +12,57 @@ function applySystemTheme() {
 }
 applySystemTheme();
 darkMode.addEventListener('change', applySystemTheme);
+
+const overlay = navigator.windowControlsOverlay;
+if (overlay) {
+    let pixelRatio = 0;
+    let fontPixels = 0;
+    let displayCheck;
+
+    function applyFontSize() {
+        // Only scale the contents. Windows supplies the full bar height via env().
+        document.documentElement.style.setProperty('--titlebar-font-size', fontPixels / pixelRatio + 'px');
+    }
+
+    function checkDisplayScale() {
+        // The overlay is rounded to CSS pixels and the frame can take one DIP.
+        const { height } = overlay.getTitlebarAreaRect();
+        const fits = size => Math.abs(height * pixelRatio - 2 * size) <= Math.max(pixelRatio, size / 16);
+        if (fontPixels && fits(fontPixels)) return;
+
+        const displayScale = pixelRatio * window.innerWidth / window.outerWidth;
+        const candidate = Math.round(16 * displayScale);
+        if (fits(candidate)) {
+            fontPixels = candidate;
+            applyFontSize();
+        }
+    }
+
+    function sizeTitlebar() {
+        // A width-only resize must never change the title bar's scale.
+        const ratio = overlay.visible ? window.devicePixelRatio : 0;
+        if (ratio === pixelRatio) return;
+        pixelRatio = ratio;
+        clearTimeout(displayCheck);
+
+        if (!ratio) {
+            fontPixels = 0;
+            document.documentElement.style.removeProperty('--titlebar-font-size');
+        } else if (!fontPixels) {
+            checkDisplayScale();
+        } else {
+            // Cancel zoom immediately. Only check for a monitor change once
+            // the viewport and overlay have both caught up with the new ratio.
+            applyFontSize();
+            displayCheck = setTimeout(checkDisplayScale, 150);
+        }
+    }
+
+    sizeTitlebar();
+    overlay.addEventListener('geometrychange', sizeTitlebar);
+    window.addEventListener('resize', sizeTitlebar);
+}
+
 document.body.classList.remove('body-dummy');
 globalThis.toggleTheme = () => {
     theme.bsTheme = theme.bsTheme === 'dark' ? 'light' : 'dark';
