@@ -76,7 +76,7 @@
 	</ItemGroup>
 
 	<PropertyGroup>
-		<ProjectIconRoot>$(MSBuildProjectDirectory)\..\</ProjectIconRoot>
+		<ProjectIconRoot>$(MSBuildProjectDirectory)\..\Misc\</ProjectIconRoot>
 	</PropertyGroup>
 
 	<ItemGroup>
