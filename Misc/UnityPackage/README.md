@@ -18,8 +18,9 @@ This .NET library is built on top of
 Just call one of the following static methods:
 * `PDFtoZPL.Conversion.ConvertPdfPage()`
 * `PDFtoZPL.Conversion.ConvertPdf()`
-* `PDFtoZPL.Conversion.ConvertPdfAsync()`
 * `PDFtoZPL.Conversion.ConvertBitmap()`
+
+See the [Conversion API reference](https://github.com/sungaila/PDFtoZPL/wiki/PDFtoZPL.Conversion) for method parameters and options. The reference targets .NET 11.
 
 ### How does it work?
 0. Use PDFium to render a bitmap (for PDF files)

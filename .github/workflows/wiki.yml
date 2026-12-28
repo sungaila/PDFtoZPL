@@ -1,0 +1,92 @@
+name: Wiki API reference
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          # DefaultDocumentation runs on .NET 10. The API reference targets .NET 11.
+          dotnet-version: |
+            10.x
+            11.x
+      - name: Build PDFtoZPL
+        run: dotnet build PDFtoZPL/PDFtoZPL.csproj -c Release -f net11.0 -p:CopyLocalLockFileAssemblies=true
+
+      - name: Generate the API reference
+        shell: bash
+        run: |
+          dotnet tool install DefaultDocumentation.Console --version 1.2.6 --tool-path "$RUNNER_TEMP/tools"
+          bin="$GITHUB_WORKSPACE/PDFtoZPL/bin/Release/net11.0"
+          api="$RUNNER_TEMP/wiki-api"
+          test -s "$bin/PDFtoZPL.dll"
+          test -s "$bin/PDFtoZPL.xml"
+
+          "$RUNNER_TEMP/tools/defaultdocumentation" -j .github/DefaultDocumentation.json \
+            -a "$bin/PDFtoZPL.dll" -n PDFtoZPL-API -o "$api"
+
+          test -s "$api/PDFtoZPL-API.md"
+          # PublicApiAnalyzers records each type on a line without a member signature.
+          grep -hE '^PDFtoZPL\.[^ ]+$' PDFtoZPL/PublicAPI/net11.0/PublicAPI.*.txt | tr -d '\r' |
+            while IFS= read -r type; do
+              test -s "$api/$type.md" || { echo "::error::Missing API page for $type"; exit 1; }
+            done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wiki-api
+          path: ${{ runner.temp }}/wiki-api/*.md
+          if-no-files-found: error
+
+  publish:
+    needs: generate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: wiki-api
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: wiki-api
+          path: generated/api
+      # GitHub requires an initial wiki page before the .wiki repository can be cloned.
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+      - name: Synchronize only the reserved API directory
+        shell: bash
+        run: |
+          test -s generated/api/PDFtoZPL-API.md
+          test -s generated/api/PDFtoZPL.Conversion.md
+          test ! -L wiki/api
+          git -C wiki --work-tree="$GITHUB_WORKSPACE/generated" add -A -- api/
+
+      - name: Publish changes unless master has moved
+        working-directory: wiki
+        shell: bash
+        run: |
+          if git diff --cached --quiet; then
+            echo "API reference unchanged."
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "Update API reference from $GITHUB_SHA"
+          current=$(git ls-remote --exit-code "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" refs/heads/master | cut -f1)
+          if [[ "$current" == "$GITHUB_SHA" ]]; then
+            git push origin HEAD
+          else
+            echo "Skipping obsolete build of $GITHUB_SHA."
+          fi

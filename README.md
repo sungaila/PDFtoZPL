@@ -14,6 +14,8 @@ This .NET library is built on top of
 * [PDFium](https://pdfium.googlesource.com/pdfium/) (native PDF renderer)
 * [SkiaSharp](https://github.com/mono/SkiaSharp) (cross-platform 2D graphics API)
 
+Explore the [project wiki](https://github.com/sungaila/PDFtoZPL/wiki) or browse the [.NET 11 API reference](https://github.com/sungaila/PDFtoZPL/wiki/PDFtoZPL-API).
+
 ## Getting started
 Just call one of the following static methods:
 * `PDFtoZPL.Conversion.ConvertPdfPage()`
